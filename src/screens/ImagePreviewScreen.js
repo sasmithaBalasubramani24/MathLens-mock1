@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Header, Card, Button, Loading } from '../components';
-import { SAMPLE_PROBLEMS } from '../data/sampleProblems';
+import { extractMathText } from '../services/ocrservice';
 import {
   colors,
   spacing,
@@ -85,15 +85,11 @@ export default function ImagePreviewScreen({
       if (onRecognise) {
         await onRecognise(imageUri);
       } else {
-        // Simulate OCR/recognition delay before navigating with a matched problem
-        await new Promise((resolve) => setTimeout(resolve, 900));
-        const matchedProblem = {
-          ...SAMPLE_PROBLEMS[0],
-          image: imageUri,
-        };
+        const ocrResult = await extractMathText(imageUri);
         if (navigation?.navigate) {
           navigation.navigate('Dashboard', {
-            recognisedProblem: matchedProblem,
+            recognisedProblem: ocrResult.problem,
+            ocrResult,
           });
         }
       }
