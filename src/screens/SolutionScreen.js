@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,15 @@ import {
 } from 'react-native';
 import { Header, Card, Button, Loading } from '../components';
 import { solveMathProblem } from '../services/solverService';
+import {
+  getHintsForProblem,
+  revealNextHint,
+  getRevealedHints,
+} from '../services/hintservices';
+import {
+  trackHintUsed,
+  trackAnswerRevealed,
+} from '../services/learningProgress';
 import {
   colors,
   spacing,
@@ -45,6 +54,9 @@ export default function SolutionScreen({
   );
   const [loading, setLoading] = useState(!hasPrecomputedSolution);
   const [error, setError] = useState('');
+  const [revealedHintCount, setRevealedHintCount] = useState(0);
+  const [showSolution, setShowSolution] = useState(false);
+  const answerTrackedRef = useRef(false);
 
   const loadSolution = useCallback(async () => {
     if (!incomingQuestion) {
@@ -68,6 +80,12 @@ export default function SolutionScreen({
       setLoading(false);
     }
   }, [incomingProblem, incomingQuestion]);
+
+  useEffect(() => {
+    setRevealedHintCount(0);
+    setShowSolution(false);
+    answerTrackedRef.current = false;
+  }, [incomingQuestion]);
 
   useEffect(() => {
     if (!hasPrecomputedSolution) {
@@ -138,6 +156,23 @@ export default function SolutionScreen({
     colors.categories[solutionData.topic] || colors.primary;
   const difficultyStyle =
     DIFFICULTY_TINTS[solutionData.difficulty] || DIFFICULTY_TINTS.medium;
+  const hints = getHintsForProblem(solutionData);
+  const revealedHints = getRevealedHints(hints, revealedHintCount);
+  const hasMoreHints = revealedHintCount < hints.length;
+
+  const handleRevealHint = () => {
+    const next = revealNextHint(hints, revealedHintCount);
+    setRevealedHintCount(next.nextCount);
+    trackHintUsed(incomingQuestion).catch(() => {});
+  };
+
+  const handleRevealAnswer = () => {
+    setShowSolution(true);
+    if (!answerTrackedRef.current) {
+      answerTrackedRef.current = true;
+      trackAnswerRevealed(incomingQuestion).catch(() => {});
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -195,57 +230,139 @@ export default function SolutionScreen({
           </Text>
         </Card>
 
-        {/* Numbered Solving Steps */}
-        <Text style={[typography.h3, styles.sectionTitle]}>
-          Solving Steps
-        </Text>
-
-        {solutionData.solutions.map((step, index) => (
-          <Card
-            key={`step-${step.stepNumber || index + 1}`}
-            variant="default"
-            style={styles.stepCard}
-          >
-            <View style={styles.stepHeader}>
-              <View style={styles.stepNumberBadge}>
-                <Text style={styles.stepNumberText}>
-                  {step.stepNumber || index + 1}
+        {/* Progressive Hints Card */}
+        {hints.length > 0 ? (
+          <Card tint="amber" style={styles.hintsCard}>
+            <View style={[commonStyles.rowBetween, styles.hintsHeader]}>
+              <Text style={typography.h3}>Need a Clue?</Text>
+              <View style={styles.hintCountPill}>
+                <Text style={styles.hintCountText}>
+                  {revealedHintCount}/{hints.length} Hints
                 </Text>
               </View>
-              <Text style={[typography.h3, styles.stepTitle]}>
-                {step.title}
+            </View>
+
+            {revealedHints.length === 0 ? (
+              <Text style={[typography.bodySmall, styles.hintEmptyText]}>
+                Reveal clues one at a time to try solving it yourself before
+                viewing the full answer.
               </Text>
-            </View>
-
-            <Text style={[typography.bodySmall, styles.stepExplanation]}>
-              {step.explanation}
-            </Text>
-
-            {step.expression ? (
-              <View style={styles.formulaBox}>
-                <Text style={typography.label}>Formula / Work</Text>
-                <Text style={[typography.math, styles.formulaText]}>
-                  {step.expression}
-                </Text>
+            ) : (
+              <View style={styles.hintsList}>
+                {revealedHints.map((hint, index) => (
+                  <View key={`hint-${index + 1}`} style={styles.hintItem}>
+                    <Text style={styles.hintLabel}>Clue {index + 1}</Text>
+                    <Text style={[typography.bodySmall, styles.hintText]}>
+                      {hint}
+                    </Text>
+                  </View>
+                ))}
               </View>
-            ) : null}
-          </Card>
-        ))}
+            )}
 
-        {/* Highlighted Final Answer */}
-        <Card variant="default" style={styles.finalAnswerCard}>
-          <View style={[commonStyles.rowBetween, styles.finalHeader]}>
-            <Text style={[typography.label, styles.finalLabel]}>
-              Final Answer
-            </Text>
-            <View style={styles.solvedPill}>
-              <Text style={styles.solvedPillText}>✓ Verified</Text>
+            <View style={styles.hintActions}>
+              {hasMoreHints ? (
+                <Button
+                  title={
+                    revealedHintCount === 0
+                      ? 'Reveal First Hint'
+                      : 'Reveal Next Hint'
+                  }
+                  variant="accent"
+                  size="md"
+                  pill
+                  fullWidth
+                  onPress={handleRevealHint}
+                />
+              ) : (
+                <Text style={styles.allHintsText}>All clues revealed.</Text>
+              )}
+
+              {!showSolution ? (
+                <Button
+                  title="Show Step-by-Step Answer"
+                  variant={hasMoreHints ? 'outline' : 'primary'}
+                  size="md"
+                  pill
+                  fullWidth
+                  onPress={handleRevealAnswer}
+                />
+              ) : null}
             </View>
-          </View>
-          <Text style={[typography.h2, styles.finalAnswerText]}>
-            {solutionData.finalAnswer}
-          </Text>
-        </Card>
+          </Card>
+        ) : null}
+
+        {!showSolution && hints.length === 0 ? (
+          <Card variant="default" style={styles.hintsCard}>
+            <Text style={[typography.bodySmall, styles.hintEmptyText]}>
+              Ready when you are.
+            </Text>
+            <Button
+              title="Show Step-by-Step Answer"
+              variant="primary"
+              size="md"
+              pill
+              fullWidth
+              onPress={handleRevealAnswer}
+            />
+          </Card>
+        ) : null}
+
+        {showSolution ? (
+          <>
+            {/* Numbered Solving Steps */}
+            <Text style={[typography.h3, styles.sectionTitle]}>
+              Solving Steps
+            </Text>
+
+            {solutionData.solutions.map((step, index) => (
+              <Card
+                key={`step-${step.stepNumber || index + 1}`}
+                variant="default"
+                style={styles.stepCard}
+              >
+                <View style={styles.stepHeader}>
+                  <View style={styles.stepNumberBadge}>
+                    <Text style={styles.stepNumberText}>
+                      {step.stepNumber || index + 1}
+                    </Text>
+                  </View>
+                  <Text style={[typography.h3, styles.stepTitle]}>
+                    {step.title}
+                  </Text>
+                </View>
+
+                <Text style={[typography.bodySmall, styles.stepExplanation]}>
+                  {step.explanation}
+                </Text>
+
+                {step.expression ? (
+                  <View style={styles.formulaBox}>
+                    <Text style={typography.label}>Formula / Work</Text>
+                    <Text style={[typography.math, styles.formulaText]}>
+                      {step.expression}
+                    </Text>
+                  </View>
+                ) : null}
+              </Card>
+            ))}
+
+            {/* Highlighted Final Answer */}
+            <Card variant="default" style={styles.finalAnswerCard}>
+              <View style={[commonStyles.rowBetween, styles.finalHeader]}>
+                <Text style={[typography.label, styles.finalLabel]}>
+                  Final Answer
+                </Text>
+                <View style={styles.solvedPill}>
+                  <Text style={styles.solvedPillText}>✓ Verified</Text>
+                </View>
+              </View>
+              <Text style={[typography.h2, styles.finalAnswerText]}>
+                {solutionData.finalAnswer}
+              </Text>
+            </Card>
+          </>
+        ) : null}
 
         {/* Bottom Actions */}
         <View style={styles.actionsRow}>
@@ -282,6 +399,50 @@ const styles = StyleSheet.create({
   },
   questionCard: {
     marginBottom: spacing.lg,
+  },
+  hintsCard: {
+    marginBottom: spacing.lg,
+  },
+  hintsHeader: {
+    marginBottom: spacing.sm,
+  },
+  hintCountPill: {
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.xxs + 1,
+    borderRadius: radius.pill,
+  },
+  hintCountText: {
+    color: colors.accentDark,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  hintEmptyText: {
+    marginBottom: spacing.md,
+  },
+  hintsList: {
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  hintItem: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.sm,
+    padding: spacing.sm + 2,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.accent,
+  },
+  hintLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.accentDark,
+    textTransform: 'uppercase',
+    marginBottom: spacing.xxs,
+  },
+  hintText: {
+    color: colors.textPrimary,
+  },
+  hintActions: {
+    gap: spacing.sm,
   },
   metaRow: {
     marginBottom: spacing.sm,
