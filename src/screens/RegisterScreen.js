@@ -85,8 +85,10 @@ export default function RegisterScreen({
           email: email.trim(),
           password,
         });
+      } else if (navigation?.replace) {
+        navigation.replace('Dashboard', { name: name.trim() });
       } else if (navigation?.navigate) {
-        navigation.navigate('Home');
+        navigation.navigate('Dashboard', { name: name.trim() });
       }
     } catch (err) {
       setSubmitError(

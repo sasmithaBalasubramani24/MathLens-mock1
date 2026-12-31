@@ -70,8 +70,10 @@ export default function LoginScreen({
     try {
       if (onLogin) {
         await onLogin({ email: email.trim(), password });
+      } else if (navigation?.replace) {
+        navigation.replace('Dashboard');
       } else if (navigation?.navigate) {
-        navigation.navigate('Home');
+        navigation.navigate('Dashboard');
       }
     } catch (err) {
       setSubmitError(err?.message || 'Unable to log in. Please try again.');
