@@ -8,6 +8,8 @@ import {
   LoginScreen,
   RegisterScreen,
   DashboardScreen,
+  ScanProblemScreen,
+  ImagePreviewScreen,
 } from '../screens';
 
 const Stack = createNativeStackNavigator();
@@ -31,7 +33,11 @@ export default function AppNavigator() {
         }}
       >
         {isAuthenticated ? (
-          <Stack.Screen name="Dashboard" component={DashboardScreen} />
+          <>
+            <Stack.Screen name="Dashboard" component={DashboardScreen} />
+            <Stack.Screen name="ScanProblem" component={ScanProblemScreen} />
+            <Stack.Screen name="ImagePreview" component={ImagePreviewScreen} />
+          </>
         ) : (
           <>
             <Stack.Screen name="Welcome" component={WelcomeScreen} />
