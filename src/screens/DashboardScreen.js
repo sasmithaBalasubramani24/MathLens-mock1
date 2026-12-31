@@ -7,6 +7,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { Header, Card, Button } from '../components';
+import { useAuth } from '../context/AuthContext';
 import {
   colors,
   spacing,
@@ -57,18 +58,14 @@ export default function DashboardScreen({
   route,
   onLogout,
 }) {
-  const userName = route?.params?.name || 'Student';
+  const { user, logout } = useAuth();
+  const userName = user?.name || route?.params?.name || 'Student';
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     if (onLogout) {
-      onLogout();
-    } else if (navigation?.reset) {
-      navigation.reset({
-        index: 0,
-        routes: [{ name: 'Welcome' }],
-      });
-    } else if (navigation?.navigate) {
-      navigation.navigate('Welcome');
+      await onLogout();
+    } else {
+      await logout();
     }
   };
 

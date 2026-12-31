@@ -12,6 +12,7 @@ import {
 import { Header, Card, TextInput, Button } from '../components';
 import { colors, spacing, typography, radius } from '../theme/theme';
 import { validateLoginForm } from '../utils/validation';
+import { useAuth } from '../context/AuthContext';
 
 /**
  * MathLens Login Screen with email, password, show/hide toggle, and validation.
@@ -22,6 +23,7 @@ export default function LoginScreen({
   onRegisterPress,
   onBackPress,
 }) {
+  const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -58,10 +60,8 @@ export default function LoginScreen({
     try {
       if (onLogin) {
         await onLogin({ email: email.trim(), password });
-      } else if (navigation?.replace) {
-        navigation.replace('Dashboard');
-      } else if (navigation?.navigate) {
-        navigation.navigate('Dashboard');
+      } else {
+        await login({ email: email.trim(), password });
       }
     } catch (err) {
       setSubmitError(err?.message || 'Unable to log in. Please try again.');

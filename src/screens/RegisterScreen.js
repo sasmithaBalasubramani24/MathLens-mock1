@@ -12,6 +12,7 @@ import {
 import { Header, Card, TextInput, Button } from '../components';
 import { colors, spacing, typography, radius } from '../theme/theme';
 import { validateRegisterForm } from '../utils/validation';
+import { useAuth } from '../context/AuthContext';
 
 /**
  * MathLens Registration Screen with name, email, password, and confirm password.
@@ -22,6 +23,7 @@ export default function RegisterScreen({
   onLoginPress,
   onBackPress,
 }) {
+  const { register } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -62,10 +64,12 @@ export default function RegisterScreen({
           email: email.trim(),
           password,
         });
-      } else if (navigation?.replace) {
-        navigation.replace('Dashboard', { name: name.trim() });
-      } else if (navigation?.navigate) {
-        navigation.navigate('Dashboard', { name: name.trim() });
+      } else {
+        await register({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+        });
       }
     } catch (err) {
       setSubmitError(
