@@ -5,3 +5,4 @@ export { default as DashboardScreen } from './DashboardScreen';
 export { default as ScanProblemScreen } from './ScanProblemScreen';
 export { default as ImagePreviewScreen } from './ImagePreviewScreen';
 export { default as ProblemCreationScreen } from './ProblemCreationScreen';
+export { default as SolutionScreen } from './SolutionScreen';

@@ -11,6 +11,7 @@ import {
   ScanProblemScreen,
   ImagePreviewScreen,
   ProblemCreationScreen,
+  SolutionScreen,
 } from '../screens';
 
 const Stack = createNativeStackNavigator();
@@ -42,6 +43,7 @@ export default function AppNavigator() {
               name="ProblemCreation"
               component={ProblemCreationScreen}
             />
+            <Stack.Screen name="Solution" component={SolutionScreen} />
           </>
         ) : (
           <>

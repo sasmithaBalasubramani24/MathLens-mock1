@@ -88,7 +88,7 @@ export default function ProblemCreationScreen({
     if (onSolve) {
       onSolve(updatedProblem);
     } else if (navigation?.navigate) {
-      navigation.navigate('Dashboard', {
+      navigation.navigate('Solution', {
         problem: updatedProblem,
       });
     }
