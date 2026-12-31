@@ -12,54 +12,93 @@ import {
   colors,
   spacing,
   typography,
+  radius,
   commonStyles,
 } from '../theme/theme';
 
-const QUICK_TOPICS = [
+function getTimeGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+const STUDENT_STATS = [
+  { label: 'Solved', value: '24', color: colors.primary },
+  { label: 'Streak', value: '5 days', color: colors.secondary },
+  { label: 'Accuracy', value: '88%', color: colors.teal },
+];
+
+const FEATURE_CARDS = [
   {
-    id: 'algebra',
-    title: 'Algebra',
-    subtitle: 'Linear & quadratic equations',
+    id: 'scan',
+    title: 'Scan Problem',
+    subtitle: 'Snap a photo to get step-by-step help',
+    symbol: '📷',
+    badge: 'Camera',
     tint: 'indigo',
-    symbol: 'x²',
-    accent: colors.primary,
+    accent: colors.primaryDark,
+    routeName: 'ScanProblem',
+    callbackProp: 'onScanPress',
   },
   {
-    id: 'geometry',
-    title: 'Geometry',
-    subtitle: 'Angles, triangles & proofs',
+    id: 'practice',
+    title: 'Practice Maths',
+    subtitle: 'Sharpen skills with quick topic drills',
+    symbol: '✏️',
+    badge: 'Quiz',
     tint: 'teal',
-    symbol: '△',
     accent: colors.teal,
+    routeName: 'PracticeMaths',
+    callbackProp: 'onPracticePress',
   },
   {
-    id: 'calculus',
-    title: 'Calculus',
-    subtitle: 'Limits, derivatives & integrals',
+    id: 'history',
+    title: 'Learning History',
+    subtitle: 'Review past equations and solutions',
+    symbol: '🕘',
+    badge: 'Recent',
     tint: 'purple',
-    symbol: '∫',
     accent: colors.purple,
+    routeName: 'LearningHistory',
+    callbackProp: 'onHistoryPress',
   },
   {
-    id: 'statistics',
-    title: 'Statistics',
-    subtitle: 'Probability & data sets',
+    id: 'progress',
+    title: 'My Progress',
+    subtitle: 'Track streaks, accuracy & mastered topics',
+    symbol: '📈',
+    badge: 'Stats',
     tint: 'amber',
-    symbol: 'σ',
     accent: colors.accentDark,
+    routeName: 'MyProgress',
+    callbackProp: 'onProgressPress',
   },
 ];
 
 /**
- * MathLens Student Dashboard Screen.
+ * MathLens Student Dashboard Screen with greeting, student data summary,
+ * and feature cards: Scan Problem, Practice Maths, Learning History, and My Progress.
  */
 export default function DashboardScreen({
   navigation,
   route,
   onLogout,
+  onScanPress,
+  onPracticePress,
+  onHistoryPress,
+  onProgressPress,
 }) {
   const { user, logout } = useAuth();
   const userName = user?.name || route?.params?.name || 'Student';
+  const greeting = getTimeGreeting();
+
+  const callbacks = {
+    onScanPress,
+    onPracticePress,
+    onHistoryPress,
+    onProgressPress,
+  };
 
   const handleLogout = async () => {
     if (onLogout) {
@@ -69,12 +108,21 @@ export default function DashboardScreen({
     }
   };
 
+  const handleFeaturePress = (feature) => {
+    const customHandler = callbacks[feature.callbackProp];
+    if (customHandler) {
+      customHandler();
+    } else if (navigation?.navigate) {
+      navigation.navigate(feature.routeName);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <Header
-        title={`Hi, ${userName}`}
-        subtitle="Ready for today's math goals?"
-        badge="Dashboard"
+        title={`${greeting}, ${userName}!`}
+        subtitle="Ready to learn maths step by step?"
+        badge="MathLens"
         variant="primary"
         rightAction={
           <Button
@@ -91,40 +139,69 @@ export default function DashboardScreen({
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <Card variant="highlight" style={styles.progressCard}>
-          <View style={commonStyles.rowBetween}>
-            <Text style={typography.h3}>Weekly Progress</Text>
+        {/* Student Data & Weekly Progress Card */}
+        <Card variant="elevated" style={styles.summaryCard}>
+          <View style={[commonStyles.rowBetween, styles.summaryHeader]}>
+            <View>
+              <Text style={typography.label}>Student Snapshot</Text>
+              <Text style={[typography.h3, styles.summaryTitle]}>
+                This Week&apos;s Learning Data
+              </Text>
+            </View>
             <View style={commonStyles.badge}>
-              <Text style={commonStyles.badgeText}>65% Complete</Text>
+              <Text style={commonStyles.badgeText}>65% Goal</Text>
             </View>
           </View>
-          <Text style={[typography.bodySmall, styles.progressText]}>
-            13 of 20 step-by-step practice problems solved this week.
+
+          <View style={styles.statsRow}>
+            {STUDENT_STATS.map((stat) => (
+              <View key={stat.label} style={styles.statBox}>
+                <Text style={[styles.statValue, { color: stat.color }]}>
+                  {stat.value}
+                </Text>
+                <Text style={typography.caption}>{stat.label}</Text>
+              </View>
+            ))}
+          </View>
+
+          <Text style={[typography.bodySmall, styles.progressLabel]}>
+            13 of 20 weekly practice problems completed
           </Text>
           <View style={commonStyles.progressTrack}>
             <View style={[commonStyles.progressFill, { width: '65%' }]} />
           </View>
         </Card>
 
+        {/* Feature Cards */}
         <Text style={[typography.h3, styles.sectionTitle]}>
-          Explore Topics
+          What would you like to do?
         </Text>
 
-        <View style={styles.topicsGrid}>
-          {QUICK_TOPICS.map((topic) => (
+        <View style={styles.featuresGrid}>
+          {FEATURE_CARDS.map((feature) => (
             <Card
-              key={topic.id}
-              tint={topic.tint}
-              onPress={() => {}}
-              style={styles.topicCard}
+              key={feature.id}
+              tint={feature.tint}
+              onPress={() => handleFeaturePress(feature)}
+              style={styles.featureCard}
             >
-              <Text style={[styles.topicSymbol, { color: topic.accent }]}>
-                {topic.symbol}
-              </Text>
-              <Text style={[typography.h3, styles.topicTitle]}>
-                {topic.title}
-              </Text>
-              <Text style={typography.bodySmall}>{topic.subtitle}</Text>
+              <View style={commonStyles.rowBetween}>
+                <View style={styles.symbolBadge}>
+                  <Text style={styles.featureSymbol}>{feature.symbol}</Text>
+                </View>
+                <View style={styles.miniTag}>
+                  <Text style={[styles.miniTagText, { color: feature.accent }]}>
+                    {feature.badge}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.featureBody}>
+                <Text style={[typography.h3, styles.featureTitle]}>
+                  {feature.title}
+                </Text>
+                <Text style={typography.bodySmall}>{feature.subtitle}</Text>
+              </View>
             </Card>
           ))}
         </View>
@@ -142,34 +219,78 @@ const styles = StyleSheet.create({
     padding: spacing.screenPadding,
     paddingBottom: spacing.xl,
   },
-  progressCard: {
+  summaryCard: {
     marginBottom: spacing.lg,
   },
-  progressText: {
-    marginTop: spacing.xs,
+  summaryHeader: {
+    alignItems: 'flex-start',
     marginBottom: spacing.md,
+  },
+  summaryTitle: {
+    marginTop: spacing.xxs,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  statBox: {
+    flex: 1,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.md,
+    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.sm,
+    alignItems: 'center',
+  },
+  statValue: {
+    fontSize: 20,
+    fontWeight: '800',
+    marginBottom: spacing.xxs,
+  },
+  progressLabel: {
+    marginBottom: spacing.xs + 2,
   },
   sectionTitle: {
     marginBottom: spacing.md,
   },
-  topicsGrid: {
+  featuresGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     gap: spacing.itemGap,
   },
-  topicCard: {
+  featureCard: {
     width: '48%',
-    minHeight: 132,
+    minHeight: 164,
     justifyContent: 'space-between',
   },
-  topicSymbol: {
-    fontSize: 28,
-    fontWeight: '800',
-    marginBottom: spacing.xs,
+  symbolBadge: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  topicTitle: {
-    fontSize: 18,
+  featureSymbol: {
+    fontSize: 22,
+  },
+  miniTag: {
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs + 1,
+    borderRadius: radius.pill,
+  },
+  miniTagText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  featureBody: {
+    marginTop: spacing.md,
+  },
+  featureTitle: {
+    fontSize: 17,
     marginBottom: spacing.xxs,
   },
 });
