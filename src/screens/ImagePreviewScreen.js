@@ -87,9 +87,10 @@ export default function ImagePreviewScreen({
       } else {
         const ocrResult = await extractMathText(imageUri);
         if (navigation?.navigate) {
-          navigation.navigate('Dashboard', {
-            recognisedProblem: ocrResult.problem,
+          navigation.navigate('ProblemCreation', {
+            imageUri,
             ocrResult,
+            problem: ocrResult.problem,
           });
         }
       }
